@@ -28,6 +28,8 @@ py -3.12 -m venv .venv
 
 ## 只需维护根目录的 config.local.json
 
+需要同时启用模型辅助、向量检索、候选重排和图片识字时，请按[内网快速开启四项 AI](../README.md#内网快速开启四项-ai)操作。使用[内网示例](../config.intranet.example.json)可一次打开四个开关。请填写实际网关地址、模型 ID、所需密钥及本机路径。下面的基础示例默认关闭四项功能。
+
 不配置即可运行离线基础流程。首次启用可选功能时，在项目根目录运行以下命令。已有本地配置时将保留原文件。只编辑 `config.local.json`，请勿将密钥填写在公开的 `config.example.json` 或启动脚本里。
 
 ```powershell

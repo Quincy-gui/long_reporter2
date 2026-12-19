@@ -1,0 +1,25 @@
+{
+  "llm": {
+    "enabled": true,
+    "base_url": "https://model.intranet.example/v1",
+    "model": "",
+    "api_key": "",
+    "timeout_seconds": 45
+  },
+  "embedding": {
+    "enabled": true,
+    "model_path": "runtime/ai/bge-m3",
+    "device": "cpu"
+  },
+  "reranker": {
+    "enabled": true,
+    "model_path": "runtime/ai/bge-reranker-large",
+    "device": "cpu"
+  },
+  "ocr": {
+    "enabled": true,
+    "executable": "runtime/ai/tesseract/tesseract.exe",
+    "language": "chi_sim+eng",
+    "timeout_seconds": 30
+  }
+}
