@@ -93,7 +93,7 @@ function closeDialog() {
 dialog.oncancel = event => { event.preventDefault(); closeDialog() }
 dialog.onclose = () => {
   unsaved = false
-  if ($('#layoutResult, #learnOverview, #learnBase, #plan, #turns, #assistPanel, #chapterReview, #qualityPanel, #semanticPanel')) {
+  if ($('#layoutResult, #learnOverview, #learnBase, #plan, #turns, #assistPanel, #chapterReview, #qualityPanel, #semanticPanel, #pkPanel')) {
     $('#content').replaceChildren()
     $('#actions').replaceChildren()
     dialog.oninput = null

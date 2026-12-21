@@ -15,6 +15,7 @@ from pypdfium2 import PdfiumError
 
 HERE = Path(__file__).resolve().parent
 FILES = {'/': ('index.html', 'text/html'), '/style.css': ('style.css', 'text/css'),
+         '/direct.js': ('direct.js', 'text/javascript'),
          '/templates.js': ('templates.js', 'text/javascript'),
          '/derived.js': ('derived.js', 'text/javascript'),
          '/pairs.js': ('pairs.js', 'text/javascript'),
@@ -22,6 +23,7 @@ FILES = {'/': ('index.html', 'text/html'), '/style.css': ('style.css', 'text/css
 DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 API = re.compile(r'/api/jobs/([0-9a-f]{32})(?:/(sources|search|ocr|export|original|plan|plan/suggest|candidate|assets/[\da-f]+-\d+|chapters/\d+(?:/(?:generate|mapping|guide|assist|investigate|quality|semantic))?))?')
 TEMPLATES = re.compile(r'/api/templates/([0-9a-f]{32})(?:/(samples|evidence|remove|discover|draft|review|publish|jobs|derive))?')
+DIRECT = re.compile(r'/api/direct(?:/([0-9a-f]{32})/(template|generate|export|rules))?')
 
 
 def search(evidence, query, settings):
@@ -62,7 +64,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header('Content-Length', str(len(value)))
         if mime == DOCX:
-            self.send_header('Content-Disposition', 'attachment; filename="report.docx"')
+            route = DIRECT.fullmatch(self.path.partition('?')[0])
+            filename = 'report.docx'
+            if route:
+                kind = 'blank' if route[2]=='template' else 'report'
+                filename = f'TSP-PK-{kind}-{route[1][:8]}.docx'
+            self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
         self.end_headers()
         self.wfile.write(value)
 
@@ -90,6 +97,29 @@ class Handler(BaseHTTPRequestHandler):
         if (post and settings['llm']['base_url'] in config.DEEPSEEK_BASES
                 and self.headers.get('X-Model-Target') != 'deepseek'):
             settings = dict(settings, llm={'enabled':False})
+        direct_route = DIRECT.fullmatch(path)
+        if direct_route:
+            from . import direct
+            uid, action = direct_route.groups()
+            db_path = Path(self.server.database)
+            root = db_path.parent/(db_path.stem+'-library')/'TSP'/'PK'
+            if not action:
+                if not post:
+                    return dict(templates=direct.catalog(root),root=str(root))
+                result = direct.create(root,query['name'],self.body(True))
+                flow.log(db,None,'direct.template',detail=dict(template=result['id'],keys=len(result['keys'])))
+                return result
+            if not post and action in ('template','export'):
+                return direct.download(root,uid,action)
+            if not post and action == 'rules':
+                return direct._rules(direct._folder(root,'templates',uid)/'mapping.json')
+            if post and action == 'generate' and self.headers.get_content_type()=='application/octet-stream':
+                files = direct.read_bundle(self.rfile,int(self.headers.get('Content-Length',0)),int(query['index']))
+                result = direct.generate(root,uid,files,settings['llm'],settings['ocr'])
+                flow.log(db,None,'direct.generate',detail=dict(template=uid,report=result['id'],
+                    matched=result['matched'],issues=len(result['issues']),sources=len(result['sources'])))
+                return result
+            raise ValueError('请检查模板库操作及资料格式。')
         if path == '/api/templates':
             if post:
                 return template_library.start(db,query['lab'],query['topic'],query['name'],
@@ -205,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == 'GET' and path in FILES:
             name, mime = FILES[path]
             return self.send((HERE / name).read_bytes(), mime + '; charset=utf-8')
-        if not path.startswith(('/api/jobs','/api/templates')) and path != '/api/layout':
+        if not path.startswith(('/api/jobs','/api/templates','/api/direct')) and path != '/api/layout':
             return self.send({}, status=404)
         try:
             with closing(flow.connect(self.server.database)) as db, db:
@@ -219,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
             logging.error('action failed %s', type(err).__name__)
             return self.send({'error': '操作未完成，请检查输入及本机日志，已保存章节不会丢失。'}, status=500)
         if isinstance(value, bytes):
-            return self.send(value, DOCX if path.endswith('/export') else
+            return self.send(value, DOCX if path.endswith(('/export','/template')) else
                              'image/png' if value.startswith(b'\x89PNG') else 'image/jpeg')
         self.send(value)
 

@@ -60,6 +60,31 @@ aside p { margin:14px }
 }
 #projects b { font-size:15px }
 .setup { padding:clamp(24px,5vh,70px) 24px }
+#directPK {
+  width:min(100%,740px); display:flex; align-items:center; gap:15px; margin:0 auto 14px;
+  border:1px solid #b9cee8; border-radius:10px; text-align:left; padding:16px 20px;
+}
+#directPK strong { display:block; font-size:16px }
+#directPK .push { color:var(--blue); white-space:nowrap }
+#dialog:has(#pkPanel) { width:min(720px,94vw) }
+#pkPanel #pkTabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px }
+#pkPanel .tag { white-space:normal }
+#pkPanel .drop { margin-bottom:10px }
+#pkPanel details { margin-top:12px }
+#pkPanel summary { color:var(--blue); font-weight:600 }
+#pkPanel .pkRow { padding:9px 0; border-bottom:1px solid var(--line) }
+#pkPanel .pkRow b { display:inline-block; margin-right:10px }
+#pkPanel .pkRow small, #pkPanel #pkPath { display:block; overflow-wrap:anywhere }
+#pkPanel .pkSuccess { color:var(--teal); font-weight:600 }
+#pkPanel .line { flex-wrap:wrap }
+#pkPanel a { color:var(--blue); text-decoration:underline; text-underline-offset:3px }
+#pkPanel #pkSummary { margin:18px 0 0 }
+#pkPanel .pkState { margin-left:auto; color:var(--muted); font-size:13px }
+@media(max-width:560px) {
+  #directPK { padding:12px; gap:9px }
+  #directPK .push { display:none }
+  #pkPanel .pkState { margin-left:0 }
+}
 #create {
   margin:0 auto; width:min(100%,740px); background:white; border-radius:10px;
   padding:clamp(22px,3vw,42px); border:1px solid var(--line);
